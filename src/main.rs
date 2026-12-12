@@ -944,32 +944,41 @@ impl App {
                     .hint_text(if matches!(self.boot, Boot::Download(_)) { "(the ISO's volume label)" } else { "" }),
             );
 
+            // The file system depends on the image (FAT32, or NTFS for a file over 4 GB):
+            // locked until an image is selected, and in DD mode (the image is copied as is).
+            let no_image = kind == Kind::NoImage;
+            let locked = dd || no_image;
+            let why = if no_image { "Set by the image: select an image first." } else { "DD mode: the image is copied as is." };
             ui.columns(2, |c| {
                 c[0].label("File system");
                 let allowed = self.allowed_fs();
                 if !allowed.contains(&self.fs) {
                     self.fs = allowed[0];
                 }
-                c[0].add_enabled_ui(!dd, |ui| {
+                c[0].add_enabled_ui(!locked, |ui| {
                     egui::ComboBox::from_id_salt("fs")
                         .width(ui.available_width())
-                        .selected_text(if dd { "—".to_string() } else { fs_label(self.fs, kind) })
+                        .selected_text(if locked { "—".to_string() } else { fs_label(self.fs, kind) })
                         .show_ui(ui, |ui| {
                             for &f in allowed {
                                 ui.selectable_value(&mut self.fs, f, fs_label(f, kind));
                             }
-                        });
+                        })
+                        .response
+                        .on_disabled_hover_text(why);
                 });
                 c[1].label("Cluster size");
-                c[1].add_enabled_ui(!dd, |ui| {
+                c[1].add_enabled_ui(!locked, |ui| {
                     egui::ComboBox::from_id_salt("cluster")
                         .width(ui.available_width())
-                        .selected_text(if dd { "—" } else { cluster_label(self.cluster) })
+                        .selected_text(if locked { "—" } else { cluster_label(self.cluster) })
                         .show_ui(ui, |ui| {
                             for c in [0u32, 4096, 8192, 16384, 32768, 65536] {
                                 ui.selectable_value(&mut self.cluster, c, cluster_label(c));
                             }
-                        });
+                        })
+                        .response
+                        .on_disabled_hover_text(why);
                 });
             });
             if self.needs_uefi_ntfs() {
@@ -1010,7 +1019,7 @@ impl App {
     fn draw_buttons(&mut self, ui: &mut egui::Ui) {
         let busy = self.busy();
         ui.horizontal(|ui| {
-            if ui.button("ⓘ").on_hover_text("About").clicked() {
+            if ui.button("About").clicked() {
                 self.show_about = !self.show_about;
             }
             if ui.button("Log").on_hover_text("Show the log").clicked() {
