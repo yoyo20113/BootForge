@@ -4,8 +4,8 @@ Creates a bootable USB drive like Rufus, but **without hunting for the ISO yours
 pick the OS and its version from a list, and BootForge finds them on the official site,
 downloads the image, verifies its checksum (SHA-256 or SHA-512) and writes it to the drive.
 
-Windows 10/11 x64. Build it with `cargo build --release` (see "Build and run"), or make a
-self-contained exe and a zip to share with `package.ps1` (see "Share it").
+Windows 10/11 x64 and Linux x64. Build it with `cargo build --release` (see "Build and
+run"), or make a self-contained exe and a zip to share with `package.ps1` (see "Share it").
 
 ## Available OSes (36)
 
@@ -127,6 +127,33 @@ BootForge runs as administrator and erases drives, so:
 Only USB / SD disks that are neither the system disk nor the boot disk are offered, and the
 program checks again that it is still the same drive right before erasing it.
 
+## Linux
+
+The same program, built on Linux. The window runs as the normal user (downloads are never
+done as root); only the write runs as root, in `bootforge --helper` started with **pkexec**
+(the usual password window). The job goes to it as JSON on its input, and its log and
+progress come back the same way. Started with `sudo`, BootForge writes directly.
+
+| Windows | Linux |
+|---|---|
+| PowerShell (MSFT_Disk) | `lsblk` (USB / SD; a disk holding `/`, `/boot`, `/home`… is never listed) |
+| diskpart clean | `wipefs` + first and last MiB zeroed |
+| diskpart partition / format | `sfdisk`, then `mkfs.vfat`, `mkfs.ntfs` or `mkfs.exfat` |
+| Mount-DiskImage | `udisksctl loop-setup` (user), `mount -o loop` (root) |
+| DISM /Split-Image | `wimlib-imagex split` |
+| bootsect (BIOS boot) | not available: a Windows drive made on Linux boots in UEFI mode |
+
+Tools are only taken from `/usr/sbin`, `/usr/bin`, `/sbin` and `/bin`, never from `PATH`.
+The whole disk is opened with `O_EXCL` (refused while a partition is mounted). Linux has no
+file lock like Windows: in DD mode the image is hashed again while it is written, and a
+mismatch stops before the partition table is written.
+
+Packages needed for the write (names on Debian / Ubuntu): `util-linux`, `fdisk`, `dosfstools`,
+`ntfs-3g` (NTFS), `exfatprogs` (exFAT), `wimtools` (Windows ISO with a large install.wim on
+FAT32), `udisks2` and `policykit-1` (pkexec). Settings go in `~/.config/bootforge`, downloads
+in the Downloads folder (`XDG_DOWNLOAD_DIR`). Building needs only Rust (TLS is rustls: no
+OpenSSL).
+
 ## Build and run
 
 Requires Rust (MSVC toolchain). The program asks for administrator rights
@@ -136,6 +163,8 @@ Requires Rust (MSVC toolchain). The program asks for administrator rights
 cargo build --release
 .\target\release\bootforge.exe
 ```
+
+On Linux: `cargo build --release`, then `./target/release/bootforge`.
 
 The exe is self-contained (built-in catalog): sharing `BootForge.exe` is enough. After a rebuild, the new exe is in `target\release\bootforge.exe`.
 
@@ -177,7 +206,8 @@ $env:BOOTFORGE_NO_ADMIN = "1"; $env:CARGO_TARGET_DIR = "target/noadmin"; cargo t
 | `src/usb.rs` | Drive listing, formatting, DD mode, ISO mode, UEFI:NTFS, bad blocks |
 | `src/image.rs` | Image analysis, ISO mounting, checksums |
 | `src/unattend.rs` | Windows options (autounattend.xml) |
-| `src/shell.rs` | Runs diskpart / DISM / PowerShell without a window |
+| `src/shell.rs` | Runs system tools (diskpart, DISM, PowerShell / lsblk, mkfs…) by full path |
+| `src/linux.rs` | Linux: drives, erase, partitions, mkfs, ISO mounting, pkexec write helper |
 | `src/theme.rs` | Themes (dark, background pictures), status bar |
 | `src/report.rs` | Log, progress and cancellation between threads |
 | `build.rs` | Admin manifest, file properties, theme pictures found in `assets/themes` |
@@ -191,8 +221,18 @@ $env:BOOTFORGE_NO_ADMIN = "1"; $env:CARGO_TARGET_DIR = "target/noadmin"; cargo t
 - Windows edition IDs (`editionId` in `catalog.json`) change with each major Windows
   update; they will need updating then.
 - The Windows options (autounattend.xml, anti-bloatware script) and writing to a drive have not yet been tried on a real installation.
+- Linux: built and unit-tested (WSL, Ubuntu 24.04), but not yet tried on a real Linux PC with
+  a USB drive (pkexec, udisks, mkfs). "Same regional settings" only works on Windows.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). BootForge downloads the UEFI:NTFS driver from the
 [Rufus](https://github.com/pbatard/rufus) repository at run time; it is not included here.
+
+### Credits
+
+- **Windows download identifiers** (`ORG_ID`, `PROFILE_ID`, `INSTANCE_ID` and the
+  `software-download-connector` API address in `src/net.rs`), and the method that uses them,
+  come from [Fido](https://github.com/pbatard/Fido) by Pete Batard, the author of Rufus.
+  The identifiers are the ones Microsoft's own download page uses.
+- **UEFI:NTFS** © Pete Batard (GPLv2), downloaded from the Rufus repository when needed.

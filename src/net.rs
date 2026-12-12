@@ -2,6 +2,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
+#[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -32,18 +33,25 @@ pub fn client() -> Client {
         .expect("HTTP client")
 }
 
-const FILE_SHARE_READ: u32 = 1;
-
 /// Opens a file so that, as long as the returned handle lives, no other program can change,
 /// replace or delete it (reading and mounting stay possible). The image is locked BEFORE
 /// its checksum is verified and stays locked until it is written: what is written is exactly
 /// what was verified.
+#[cfg(windows)]
 pub fn lock(path: &Path) -> Result<File, String> {
+    const FILE_SHARE_READ: u32 = 1;
     OpenOptions::new()
         .read(true)
         .share_mode(FILE_SHARE_READ)
         .open(path)
         .map_err(|e| format!("{} : {e} (is it open in another program?)", path.display()))
+}
+
+/// Linux has no such lock: the file is only kept open. (The write helper verifies the
+/// checksum again while writing in DD mode.)
+#[cfg(not(windows))]
+pub fn lock(path: &Path) -> Result<File, String> {
+    File::open(path).map_err(|e| format!("{} : {e}", path.display()))
 }
 
 /// Downloads to `dest` (resumable via a `.part` file), then verifies the checksum when known.
@@ -155,6 +163,32 @@ enum Hasher {
     S512(Sha512),
 }
 
+/// SHA-256 or SHA-512 (chosen from the expected value) computed as data goes by.
+pub struct StreamHash {
+    h: Hasher,
+    expected: String,
+}
+
+impl StreamHash {
+    pub fn new(expected: &str) -> Self {
+        let h = if expected.len() == 128 { Hasher::S512(Sha512::new()) } else { Hasher::S256(Sha256::new()) };
+        Self { h, expected: expected.to_ascii_lowercase() }
+    }
+    pub fn update(&mut self, data: &[u8]) {
+        match &mut self.h {
+            Hasher::S256(x) => x.update(data),
+            Hasher::S512(x) => x.update(data),
+        }
+    }
+    pub fn matches(self) -> bool {
+        let got = match self.h {
+            Hasher::S256(x) => hex::encode(x.finalize()),
+            Hasher::S512(x) => hex::encode(x.finalize()),
+        };
+        got == self.expected
+    }
+}
+
 pub fn verify(path: &Path, expected: &str, r: &Reporter) -> Result<bool, String> {
     let mut f = File::open(path).map_err(|e| e.to_string())?;
     let total = f.metadata().map(|m| m.len()).unwrap_or(0).max(1);
@@ -196,6 +230,8 @@ pub struct WindowsLanguage {
 }
 
 /// Gets the official Windows ISO links (same method as the Fido script):
+/// the identifiers below come from Fido by Pete Batard, the author of Rufus
+/// (https://github.com/pbatard/Fido).
 /// 1) register a session id, 2) list the languages (SKUs),
 /// 3) request the link for the chosen language. Links are valid for 24 h.
 pub struct Microsoft {
@@ -412,6 +448,7 @@ mod tests {
         let _ = fs::remove_file(&path);
     }
 
+    #[cfg(windows)]
     #[test]
     fn lock_blocks_changes() {
         let path = std::env::temp_dir().join("bootforge_lock_test.bin");

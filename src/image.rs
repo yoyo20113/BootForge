@@ -9,6 +9,7 @@ use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha512};
 
 use crate::report::{fmt_size, Reporter};
+#[cfg(windows)]
 use crate::shell;
 use crate::usb::{walk_files, FAT32_MAX_FILE};
 
@@ -53,7 +54,19 @@ impl ImageInfo {
     }
 }
 
+/// Mounts the ISO read-only; returns (root, volume label).
+#[cfg(not(windows))]
+pub fn mount(iso: &Path) -> Result<(PathBuf, String), String> {
+    crate::linux::mount_iso(&absolute(iso))
+}
+
+#[cfg(not(windows))]
+pub fn dismount(iso: &Path) {
+    crate::linux::dismount_iso(&absolute(iso));
+}
+
 /// Mounts the ISO read-only; returns (root "X:\", volume label).
+#[cfg(windows)]
 pub fn mount(iso: &Path) -> Result<(PathBuf, String), String> {
     let p = shell::ps_literal(&absolute(iso).to_string_lossy());
     let script = format!(
@@ -70,6 +83,7 @@ pub fn mount(iso: &Path) -> Result<(PathBuf, String), String> {
     }
 }
 
+#[cfg(windows)]
 pub fn dismount(iso: &Path) {
     let p = shell::ps_literal(&absolute(iso).to_string_lossy());
     let _ = shell::powershell(&format!("Dismount-DiskImage -ImagePath {p} | Out-Null"));
@@ -104,18 +118,24 @@ pub fn analyze(path: &Path) -> Result<ImageInfo, String> {
         return Ok(info); // .img, .raw…: raw copy only
     }
 
-    let (root, label) = mount(path)?;
+    let (root, label) = match mount(path) {
+        Ok(m) => m,
+        #[cfg(not(windows))]
+        Err(e) => return Ok(analyze_without_mount(path, info, e)),
+        #[cfg(windows)]
+        Err(e) => return Err(e),
+    };
     let res = (|| -> Result<(), String> {
         info.mountable = true;
         info.label = label;
-        let sources = root.join("sources");
-        let wim = sources.join("install.wim");
-        info.windows = wim.exists() || sources.join("install.esd").exists();
-        let boot = root.join("efi").join("boot");
-        info.efi = boot.is_dir();
-        info.arch = if boot.join("bootaa64.efi").exists() {
+        // Names compared without case: Linux ISOs say EFI/BOOT, Windows ones efi/boot.
+        let wim = find_ci(&root, &["sources", "install.wim"]);
+        info.windows = wim.is_some() || find_ci(&root, &["sources", "install.esd"]).is_some();
+        let wim = wim.unwrap_or_default();
+        info.efi = find_ci(&root, &["efi", "boot"]).is_some_and(|b| b.is_dir());
+        info.arch = if find_ci(&root, &["efi", "boot", "bootaa64.efi"]).is_some() {
             Arch::Arm64
-        } else if boot.join("bootx64.efi").exists() {
+        } else if find_ci(&root, &["efi", "boot", "bootx64.efi"]).is_some() {
             Arch::X64
         } else {
             Arch::Other
@@ -128,6 +148,53 @@ pub fn analyze(path: &Path) -> Result<ImageInfo, String> {
     })();
     dismount(path);
     res.map(|_| info)
+}
+
+/// `root/a/b/c`, each name matched without regard to case (a Linux file system is
+/// case-sensitive, ISO folder names are not consistent).
+pub fn find_ci(root: &Path, parts: &[&str]) -> Option<PathBuf> {
+    let mut cur = root.to_path_buf();
+    for part in parts {
+        let exact = cur.join(part);
+        if exact.exists() {
+            cur = exact;
+            continue;
+        }
+        cur = std::fs::read_dir(&cur)
+            .ok()?
+            .filter_map(|e| e.ok())
+            .find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(part))?
+            .path();
+    }
+    Some(cur)
+}
+
+/// Volume label from the ISO 9660 primary volume descriptor (sector 16), without mounting.
+#[cfg(not(windows))]
+pub fn iso_label(path: &Path) -> String {
+    use std::io::{Seek, SeekFrom};
+    let mut pvd = [0u8; 72];
+    let ok = File::open(path)
+        .and_then(|mut f| f.seek(SeekFrom::Start(16 * 2048)).and_then(|_| f.read_exact(&mut pvd)))
+        .is_ok();
+    if !ok || pvd[0] != 1 || &pvd[1..6] != b"CD001" {
+        return String::new();
+    }
+    String::from_utf8_lossy(&pvd[40..72]).trim().to_string()
+}
+
+/// Linux without udisks (or when mounting is refused): what can be told from the label.
+/// Microsoft ISO labels look like CCCOMA_X64FRE_EN-US_DV9 (X64 / A64 = architecture).
+#[cfg(not(windows))]
+fn analyze_without_mount(path: &Path, mut info: ImageInfo, why: String) -> ImageInfo {
+    info.mountable = true;
+    info.label = iso_label(path);
+    let l = info.label.to_ascii_uppercase();
+    info.windows = ["CCCOMA_", "CCSA_", "CPBA_", "CENA_", "CCBA_", "J_CCSA", "SSS_"].iter().any(|p| l.starts_with(p)) || l.contains("FRE_");
+    info.arch = if l.contains("A64") { Arch::Arm64 } else if l.contains("X64") || !info.windows { Arch::X64 } else { Arch::Other };
+    info.efi = true;
+    eprintln!("Limited image analysis (cannot mount: {why})");
+    info
 }
 
 /// MD5, SHA-1, SHA-256 and SHA-512 in a single pass (Rufus's ✓ button).

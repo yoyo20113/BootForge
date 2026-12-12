@@ -69,8 +69,19 @@ impl ThemeId {
 
     // --- saved choice ---
 
+    #[cfg(windows)]
     fn settings_file() -> Option<PathBuf> {
         std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("BootForge").join("theme.txt"))
+    }
+
+    /// ~/.config/bootforge/theme.txt (or $XDG_CONFIG_HOME).
+    #[cfg(not(windows))]
+    fn settings_file() -> Option<PathBuf> {
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+        Some(base.join("bootforge").join("theme.txt"))
     }
 
     /// The theme chosen last time, or None on the first launch.

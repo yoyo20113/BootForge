@@ -12,13 +12,20 @@ eframe = "0.38.0"
 hex = "0.4.3"
 md-5 = "0.11.0"
 regex = "1.13.2"
-# Native Windows TLS (schannel): avoids building aws-lc (cmake + NASM)
-reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "native-tls", "charset", "system-proxy", "cookies"] }
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha1 = "0.11.0"
 sha2 = "0.11.3"
+
+# Windows: native TLS (schannel), avoids building aws-lc (cmake + NASM).
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "native-tls", "charset", "system-proxy", "cookies"] }
+
+# Linux: TLS in Rust (rustls), so the binary needs no particular OpenSSL version.
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls", "charset", "system-proxy", "cookies"] }
+libc = "0.2"
 
 [build-dependencies]
 embed-manifest = "1.5.1"

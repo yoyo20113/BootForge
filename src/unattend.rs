@@ -3,6 +3,7 @@
 //! started from this drive.
 
 use crate::image::Arch;
+#[cfg(windows)]
 use crate::shell;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,7 +136,7 @@ pub const SCRIPT_ON_DRIVE: &str = r"sources\$OEM$\$$\Setup\Scripts\BootForge-deb
 const SCRIPT_IN_WINDOWS: &str = r"%SystemRoot%\Setup\Scripts\BootForge-debloat.ps1";
 
 /// What to put on the drive for the Windows options.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Answer {
     pub xml: String,
     /// Anti-bloatware PowerShell script (to write at `SCRIPT_ON_DRIVE`).
@@ -285,6 +286,12 @@ pub struct Regional {
 }
 
 /// Regional settings of the current user.
+#[cfg(not(windows))]
+pub fn current_regional() -> Result<Regional, String> {
+    Err("Regional settings can only be copied from Windows.".into())
+}
+
+#[cfg(windows)]
 pub fn current_regional() -> Result<Regional, String> {
     let (code, out) = shell::powershell(
         "$c = (Get-Culture).Name; $s = (Get-WinSystemLocale).Name; \

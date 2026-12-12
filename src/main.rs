@@ -5,6 +5,8 @@
 mod catalog;
 mod image;
 mod net;
+#[cfg(target_os = "linux")]
+mod linux;
 mod report;
 mod shell;
 mod theme;
@@ -32,6 +34,11 @@ use usb::{Fs, FormatOpts, Scheme, UsbDisk};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() -> eframe::Result {
+    // Linux: the same program, started as root by pkexec, does only the write.
+    #[cfg(target_os = "linux")]
+    if std::env::args().nth(1).as_deref() == Some("--helper") {
+        linux::helper_main();
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(format!("BootForge {VERSION}"))
@@ -173,11 +180,7 @@ impl App {
         let saved_theme = theme::ThemeId::saved();
         let themes = theme::Themes::new(&cc.egui_ctx, saved_theme.unwrap_or(theme::ThemeId::Dark));
         let (catalog, note) = catalog::Catalog::load();
-        let download_dir = std::env::var_os("USERPROFILE")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("Downloads")
-            .join("BootForge");
+        let download_dir = downloads_folder().join("BootForge");
         let mut app = Self {
             http: net::client(),
             ctx: cc.egui_ctx.clone(),
@@ -717,65 +720,48 @@ impl App {
                     .into());
             }
             // `_lock`: the image stays locked (no change possible) until the end of the write.
-            let (iso, downloaded, _lock) = match source {
-                Source::None => (None, false, None),
+            let (iso, downloaded, _lock, checksum) = match source {
+                Source::None => (None, false, None, None),
                 Source::Local(p) => {
                     let l = net::lock(&p)?;
-                    (Some(p), false, Some(l))
+                    (Some(p), false, Some(l), None)
                 }
                 other => {
-                    let (p, l) = fetch_source(&http, other, &dir, rep)?;
-                    (Some(p), true, Some(l))
+                    let (p, l, sum) = fetch_source(&http, other, &dir, rep)?;
+                    (Some(p), true, Some(l), sum)
                 }
             };
             rep.check()?;
-            usb::ensure_same_disk(&disk)?;
-
-            if passes > 0 {
-                usb::clean(&disk, rep)?;
-                let bad = usb::check_bad_blocks(&disk, passes, rep)?;
-                if bad > 0 {
-                    return Err(format!(
-                        "{bad} bad sector(s) found ({}). This drive is unreliable, or its real capacity \
-                         is lower than advertised (fake drive). Operation stopped.",
-                        report::fmt_size(bad * 512)
-                    ));
-                }
-                rep.log("No bad blocks.");
-            }
-
             let mut fopts = fopts;
             if uefi_ntfs {
                 fopts.uefi_ntfs = Some(usb::fetch_uefi_ntfs(&http, &dir, rep)?);
             }
-
-            match (kind, iso) {
-                (Kind::NonBootable, _) | (_, None) => {
-                    let root = usb::format(&disk, &fopts, rep)?;
-                    if ext_label {
-                        usb::write_extended_label(&root, &fopts.label, rep);
-                    }
-                }
-                (_, Some(iso)) if dd => usb::write_dd(&disk, &iso, rep)?,
-                (_, Some(iso)) => {
-                    let unattend = win.as_ref().and_then(|o| {
-                        let regional = if o.same_regional_settings {
-                            unattend::current_regional().map_err(|e| rep.log(e)).ok()
-                        } else {
-                            None
-                        };
-                        unattend::build(o, arch, regional.as_ref())
-                    });
-                    usb::write_iso(
-                        usb::IsoWrite { disk: &disk, iso: &iso, format: fopts, unattend, extended_label: ext_label },
-                        rep,
-                    )?;
-                    if downloaded && !keep {
-                        drop(_lock);
-                        let _ = std::fs::remove_file(&iso);
-                        rep.log("ISO deleted.");
-                    }
-                }
+            let unattend = match (&iso, kind, dd) {
+                (Some(_), k, false) if k != Kind::NonBootable => win.as_ref().and_then(|o| {
+                    let regional = if o.same_regional_settings {
+                        unattend::current_regional().map_err(|e| rep.log(e)).ok()
+                    } else {
+                        None
+                    };
+                    unattend::build(o, arch, regional.as_ref())
+                }),
+                _ => None,
+            };
+            let job = usb::WriteJob {
+                disk,
+                iso: if kind == Kind::NonBootable { None } else { iso.clone() },
+                dd,
+                format: fopts,
+                unattend,
+                extended_label: ext_label,
+                passes,
+                checksum: checksum.filter(|c| c.len() == 64 || c.len() == 128),
+            };
+            usb::run_write_elevated(&job, rep)?;
+            if downloaded && !keep && !dd && let Some(iso) = &iso {
+                drop(_lock);
+                let _ = std::fs::remove_file(iso);
+                rep.log("ISO deleted.");
             }
             Ok("Done! The USB drive is ready, you can remove it.".into())
         });
@@ -840,7 +826,7 @@ impl App {
                     if ui.button("Open ISO folder").clicked() {
                         ui.close();
                         let _ = std::fs::create_dir_all(&self.download_dir);
-                        let _ = std::process::Command::new(shell::system_tool("explorer.exe")).arg(&self.download_dir).spawn();
+                        open_folder(&self.download_dir);
                     }
                 })
                 .response
@@ -1171,7 +1157,7 @@ impl App {
             ui.label("Creates bootable USB drives, like Rufus, by downloading the chosen OS from its official source.");
             ui.add_space(6.0);
             ui.label("• Versions found live on the official mirrors, checksum verified (SHA-256 or SHA-512).");
-            ui.label("• Windows ISOs: Microsoft's download API (the Fido script's method).");
+            ui.label("• Windows ISOs: Microsoft's download API. Method and identifiers from Fido © Pete Batard (Rufus).");
             ui.label("• UEFI:NTFS © Pete Batard (GPLv2), downloaded from the Rufus repository when needed.");
             ui.add_space(6.0);
             ui.label(format!("ISO folder: {}", self.download_dir.display()));
@@ -1303,7 +1289,39 @@ impl eframe::App for App {
 }
 
 /// Downloads (or reuses) the ISO of a download source; returns its path and the file, locked.
-fn fetch_source(http: &Client, source: Source, dir: &Path, rep: &Reporter) -> Result<(PathBuf, std::fs::File), String> {
+/// The user's Downloads folder.
+fn downloads_folder() -> PathBuf {
+    #[cfg(windows)]
+    return std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("Downloads");
+    #[cfg(not(windows))]
+    {
+        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        // XDG_DOWNLOAD_DIR from ~/.config/user-dirs.dirs (translated name, e.g. ~/Téléchargements).
+        let configured = std::fs::read_to_string(home.join(".config").join("user-dirs.dirs")).ok().and_then(|t| {
+            t.lines().find_map(|l| {
+                let v = l.trim().strip_prefix("XDG_DOWNLOAD_DIR=")?.trim_matches('"');
+                let p = match v.strip_prefix("$HOME/") {
+                    Some(rest) => home.join(rest),
+                    None => PathBuf::from(v),
+                };
+                (p.is_absolute() && p != home).then_some(p)
+            })
+        });
+        configured.unwrap_or_else(|| home.join("Downloads"))
+    }
+}
+
+/// Shows a folder in the file manager.
+fn open_folder(dir: &Path) {
+    #[cfg(windows)]
+    let tool = shell::system_tool("explorer.exe");
+    #[cfg(not(windows))]
+    let tool = shell::system_tool("xdg-open");
+    let _ = std::process::Command::new(tool).arg(dir).spawn();
+}
+
+/// Also returns the published checksum, when there is one.
+fn fetch_source(http: &Client, source: Source, dir: &Path, rep: &Reporter) -> Result<(PathBuf, std::fs::File, Option<String>), String> {
     let r = match source {
         Source::Mirror(r) => r,
         Source::Microsoft(ms, lang, entry) => {
@@ -1324,7 +1342,7 @@ fn fetch_source(http: &Client, source: Source, dir: &Path, rep: &Reporter) -> Re
         }
         Source::Local(p) => {
             let l = net::lock(&p)?;
-            return Ok((p, l));
+            return Ok((p, l, None));
         }
         Source::None => return Err("No image to download.".into()),
     };
@@ -1334,7 +1352,7 @@ fn fetch_source(http: &Client, source: Source, dir: &Path, rep: &Reporter) -> Re
     let dest = dir.join(catalog::safe_file_name(&r.file_name)?);
     let locked = net::download(http, &r, &dest, rep)?;
     rep.log(format!("ISO ready: {}", dest.display()));
-    Ok((dest, locked))
+    Ok((dest, locked, r.checksum.clone()))
 }
 
 /// Default version: the newest long-term support (LTS) release if any, otherwise the newest.
