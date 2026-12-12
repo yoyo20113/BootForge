@@ -1,0 +1,505 @@
+{
+  "_info": "OS catalog, editable without recompiling (put a catalog.json next to the exe). Versions are found live on the official sources: 'versionIndex' lists the versions (each one replaces {version}), 'variants' gives fixed versions, otherwise every file matching 'file' in the checksum file is a version. 'type: page' looks for 'link' URLs on 'page'. writeMode: raw (hybrid ISO), dd (disk image), windows.",
+  "entries": [
+    {
+      "id": "win11",
+      "name": "Windows 11 (x64)",
+      "category": "Windows",
+      "type": "microsoft",
+      "editionId": 3813,
+      "archType": 1,
+      "referer": "https://www.microsoft.com/software-download/windows11",
+      "writeMode": "windows"
+    },
+    {
+      "id": "win10",
+      "name": "Windows 10 22H2 (x64)",
+      "category": "Windows",
+      "type": "microsoft",
+      "editionId": 2618,
+      "archType": 1,
+      "referer": "https://www.microsoft.com/software-download/windows10ISO",
+      "writeMode": "windows"
+    },
+    {
+      "id": "ubuntu",
+      "name": "Ubuntu Desktop",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://releases.ubuntu.com/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://releases.ubuntu.com/{version}/",
+      "checksum": "SHA256SUMS",
+      "file": "ubuntu-[\\d.]+-desktop-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "ubuntu-server",
+      "name": "Ubuntu Server",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://releases.ubuntu.com/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://releases.ubuntu.com/{version}/",
+      "checksum": "SHA256SUMS",
+      "file": "ubuntu-[\\d.]+-live-server-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "kubuntu",
+      "name": "Kubuntu (KDE Plasma)",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://cdimage.ubuntu.com/kubuntu/releases/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://cdimage.ubuntu.com/kubuntu/releases/{version}/release/",
+      "checksum": "SHA256SUMS",
+      "file": "kubuntu-[\\d.]+-desktop-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "xubuntu",
+      "name": "Xubuntu (Xfce)",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://cdimage.ubuntu.com/xubuntu/releases/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://cdimage.ubuntu.com/xubuntu/releases/{version}/release/",
+      "checksum": "SHA256SUMS",
+      "file": "xubuntu-[\\d.]+-desktop-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "lubuntu",
+      "name": "Lubuntu (LXQt)",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://cdimage.ubuntu.com/lubuntu/releases/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://cdimage.ubuntu.com/lubuntu/releases/{version}/release/",
+      "checksum": "SHA256SUMS",
+      "file": "lubuntu-[\\d.]+-desktop-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "ubuntu-mate",
+      "name": "Ubuntu MATE",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://cdimage.ubuntu.com/ubuntu-mate/releases/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://cdimage.ubuntu.com/ubuntu-mate/releases/{version}/release/",
+      "checksum": "SHA256SUMS",
+      "file": "ubuntu-mate-[\\d.]+-desktop-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "ubuntu-budgie",
+      "name": "Ubuntu Budgie",
+      "category": "Ubuntu and derivatives",
+      "versionIndex": {
+        "url": "https://cdimage.ubuntu.com/ubuntu-budgie/releases/",
+        "pattern": "href=\"(\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://cdimage.ubuntu.com/ubuntu-budgie/releases/{version}/release/",
+      "checksum": "SHA256SUMS",
+      "file": "ubuntu-budgie-[\\d.]+-desktop-amd64\\.iso",
+      "notes": [
+        [
+          "^\\d[02468]\\.04",
+          "LTS"
+        ]
+      ]
+    },
+    {
+      "id": "mint-cinnamon",
+      "name": "Linux Mint Cinnamon",
+      "category": "Debian and derivatives",
+      "versionIndex": {
+        "url": "https://mirrors.edge.kernel.org/linuxmint/stable/",
+        "pattern": "href=\"(\\d+(?:\\.\\d+)?)/\""
+      },
+      "dir": "https://mirrors.edge.kernel.org/linuxmint/stable/{version}/",
+      "checksum": "sha256sum.txt",
+      "file": "linuxmint-[\\d.]+-cinnamon-64bit\\.iso",
+      "maxVersions": 4
+    },
+    {
+      "id": "mint-mate",
+      "name": "Linux Mint MATE",
+      "category": "Debian and derivatives",
+      "versionIndex": {
+        "url": "https://mirrors.edge.kernel.org/linuxmint/stable/",
+        "pattern": "href=\"(\\d+(?:\\.\\d+)?)/\""
+      },
+      "dir": "https://mirrors.edge.kernel.org/linuxmint/stable/{version}/",
+      "checksum": "sha256sum.txt",
+      "file": "linuxmint-[\\d.]+-mate-64bit\\.iso",
+      "maxVersions": 4
+    },
+    {
+      "id": "mint-xfce",
+      "name": "Linux Mint Xfce",
+      "category": "Debian and derivatives",
+      "versionIndex": {
+        "url": "https://mirrors.edge.kernel.org/linuxmint/stable/",
+        "pattern": "href=\"(\\d+(?:\\.\\d+)?)/\""
+      },
+      "dir": "https://mirrors.edge.kernel.org/linuxmint/stable/{version}/",
+      "checksum": "sha256sum.txt",
+      "file": "linuxmint-[\\d.]+-xfce-64bit\\.iso",
+      "maxVersions": 4
+    },
+    {
+      "id": "lmde",
+      "name": "LMDE (Linux Mint Debian Edition)",
+      "category": "Debian and derivatives",
+      "dir": "https://mirrors.edge.kernel.org/linuxmint/debian/",
+      "checksum": "sha256sum.txt",
+      "file": "lmde-\\d+-cinnamon-64bit\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "debian-netinst",
+      "name": "Debian (netinst)",
+      "category": "Debian and derivatives",
+      "checksum": "SHA256SUMS",
+      "file": "debian-[\\d.]+-amd64-netinst\\.iso",
+      "variants": [
+        {
+          "label": "stable",
+          "dir": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/"
+        },
+        {
+          "label": "oldstable",
+          "dir": "https://cdimage.debian.org/cdimage/archive/latest-oldstable/amd64/iso-cd/"
+        }
+      ]
+    },
+    {
+      "id": "debian-live-gnome",
+      "name": "Debian Live GNOME",
+      "category": "Debian and derivatives",
+      "checksum": "SHA256SUMS",
+      "file": "debian-live-[\\d.]+-amd64-gnome\\.iso",
+      "variants": [
+        {
+          "label": "stable",
+          "dir": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/"
+        },
+        {
+          "label": "oldstable",
+          "dir": "https://cdimage.debian.org/cdimage/archive/latest-oldstable-live/amd64/iso-hybrid/"
+        }
+      ]
+    },
+    {
+      "id": "debian-live-kde",
+      "name": "Debian Live KDE",
+      "category": "Debian and derivatives",
+      "checksum": "SHA256SUMS",
+      "file": "debian-live-[\\d.]+-amd64-kde\\.iso",
+      "variants": [
+        {
+          "label": "stable",
+          "dir": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/"
+        },
+        {
+          "label": "oldstable",
+          "dir": "https://cdimage.debian.org/cdimage/archive/latest-oldstable-live/amd64/iso-hybrid/"
+        }
+      ]
+    },
+    {
+      "id": "debian-live-xfce",
+      "name": "Debian Live Xfce",
+      "category": "Debian and derivatives",
+      "checksum": "SHA256SUMS",
+      "file": "debian-live-[\\d.]+-amd64-xfce\\.iso",
+      "variants": [
+        {
+          "label": "stable",
+          "dir": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/"
+        },
+        {
+          "label": "oldstable",
+          "dir": "https://cdimage.debian.org/cdimage/archive/latest-oldstable-live/amd64/iso-hybrid/"
+        }
+      ]
+    },
+    {
+      "id": "debian-live-cinnamon",
+      "name": "Debian Live Cinnamon",
+      "category": "Debian and derivatives",
+      "checksum": "SHA256SUMS",
+      "file": "debian-live-[\\d.]+-amd64-cinnamon\\.iso",
+      "variants": [
+        {
+          "label": "stable",
+          "dir": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/"
+        },
+        {
+          "label": "oldstable",
+          "dir": "https://cdimage.debian.org/cdimage/archive/latest-oldstable-live/amd64/iso-hybrid/"
+        }
+      ]
+    },
+    {
+      "id": "kali",
+      "name": "Kali Linux",
+      "category": "Debian and derivatives",
+      "versionIndex": {
+        "url": "https://cdimage.kali.org/",
+        "pattern": "href=\"kali-(\\d{4}\\.\\d+[a-z]?)/\""
+      },
+      "dir": "https://cdimage.kali.org/kali-{version}/",
+      "checksum": "SHA256SUMS",
+      "file": "kali-linux-[\\d.]+[a-z]?-installer-amd64\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "fedora-workstation",
+      "name": "Fedora Workstation",
+      "category": "Fedora and Red Hat",
+      "versionIndex": {
+        "url": "https://download.fedoraproject.org/pub/fedora/linux/releases/",
+        "pattern": "href=\"(\\d+)/\""
+      },
+      "dir": "https://download.fedoraproject.org/pub/fedora/linux/releases/{version}/Workstation/x86_64/iso/",
+      "checksumPattern": "Fedora-Workstation-[\\d.-]+-x86_64-CHECKSUM",
+      "file": "Fedora-Workstation-Live-[\\d.-]+\\.x86_64\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "fedora-kde",
+      "name": "Fedora KDE Plasma",
+      "category": "Fedora and Red Hat",
+      "versionIndex": {
+        "url": "https://download.fedoraproject.org/pub/fedora/linux/releases/",
+        "pattern": "href=\"(\\d+)/\""
+      },
+      "dir": "https://download.fedoraproject.org/pub/fedora/linux/releases/{version}/KDE/x86_64/iso/",
+      "checksumPattern": "Fedora-KDE-[\\d.-]+-x86_64-CHECKSUM",
+      "file": "Fedora-KDE[\\w-]*-Live-[\\d.-]+\\.x86_64\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "fedora-server",
+      "name": "Fedora Server",
+      "category": "Fedora and Red Hat",
+      "versionIndex": {
+        "url": "https://download.fedoraproject.org/pub/fedora/linux/releases/",
+        "pattern": "href=\"(\\d+)/\""
+      },
+      "dir": "https://download.fedoraproject.org/pub/fedora/linux/releases/{version}/Server/x86_64/iso/",
+      "checksumPattern": "Fedora-Server-[\\d.-]+-x86_64-CHECKSUM",
+      "file": "Fedora-Server-dvd-x86_64-[\\d.-]+\\.iso",
+      "maxVersions": 3,
+      "labelPattern": "x86_64-(\\d+)"
+    },
+    {
+      "id": "rocky",
+      "name": "Rocky Linux (minimal)",
+      "category": "Fedora and Red Hat",
+      "versionIndex": {
+        "url": "https://download.rockylinux.org/pub/rocky/",
+        "pattern": "href=\"(\\d+)/\""
+      },
+      "dir": "https://download.rockylinux.org/pub/rocky/{version}/isos/x86_64/",
+      "checksum": "CHECKSUM",
+      "file": "Rocky-[\\d.]+-x86_64-minimal\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "almalinux",
+      "name": "AlmaLinux (minimal)",
+      "category": "Fedora and Red Hat",
+      "versionIndex": {
+        "url": "https://repo.almalinux.org/almalinux/",
+        "pattern": "href=\"(\\d+)/\""
+      },
+      "dir": "https://repo.almalinux.org/almalinux/{version}/isos/x86_64/",
+      "checksum": "CHECKSUM",
+      "file": "AlmaLinux-[\\d.]+-x86_64-minimal\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "centos-stream",
+      "name": "CentOS Stream (DVD)",
+      "category": "Fedora and Red Hat",
+      "versionIndex": {
+        "url": "https://mirror.stream.centos.org/",
+        "pattern": "href=\"(\\d+)-stream/\""
+      },
+      "dir": "https://mirror.stream.centos.org/{version}-stream/BaseOS/x86_64/iso/",
+      "file": "CentOS-Stream-\\d+-latest-x86_64-dvd1\\.iso",
+      "maxVersions": 2,
+      "checksum": "CentOS-Stream-{version}-latest-x86_64-dvd1.iso.SHA256SUM"
+    },
+    {
+      "id": "arch",
+      "name": "Arch Linux",
+      "category": "Other Linux",
+      "versionIndex": {
+        "url": "https://archive.archlinux.org/iso/",
+        "pattern": "href=\"(\\d{4}\\.\\d\\d\\.\\d\\d)/\""
+      },
+      "dir": "https://archive.archlinux.org/iso/{version}/",
+      "checksum": "sha256sums.txt",
+      "file": "archlinux-\\d{4}\\.\\d\\d\\.\\d\\d-x86_64\\.iso",
+      "maxVersions": 4
+    },
+    {
+      "id": "manjaro-kde",
+      "name": "Manjaro KDE Plasma",
+      "category": "Other Linux",
+      "type": "page",
+      "page": "https://manjaro.org/products/download/x86",
+      "link": "https://download\\.manjaro\\.org/kde/[\\d.]+/manjaro-kde-[\\d.]+-\\d+-linux\\d+\\.iso",
+      "maxVersions": 2
+    },
+    {
+      "id": "manjaro-gnome",
+      "name": "Manjaro GNOME",
+      "category": "Other Linux",
+      "type": "page",
+      "page": "https://manjaro.org/products/download/x86",
+      "link": "https://download\\.manjaro\\.org/gnome/[\\d.]+/manjaro-gnome-[\\d.]+-\\d+-linux\\d+\\.iso",
+      "maxVersions": 2
+    },
+    {
+      "id": "manjaro-xfce",
+      "name": "Manjaro Xfce",
+      "category": "Other Linux",
+      "type": "page",
+      "page": "https://manjaro.org/products/download/x86",
+      "link": "https://download\\.manjaro\\.org/xfce/[\\d.]+/manjaro-xfce-[\\d.]+-\\d+-linux\\d+\\.iso",
+      "maxVersions": 2
+    },
+    {
+      "id": "opensuse-tumbleweed",
+      "name": "openSUSE Tumbleweed (DVD)",
+      "category": "Other Linux",
+      "dir": "https://download.opensuse.org/tumbleweed/iso/",
+      "checksum": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso.sha256",
+      "file": "openSUSE-Tumbleweed-DVD-x86_64-Snapshot\\d+-Media\\.iso",
+      "labelPattern": "Snapshot(\\d+)"
+    },
+    {
+      "id": "opensuse-leap",
+      "name": "openSUSE Leap",
+      "category": "Other Linux",
+      "versionIndex": {
+        "url": "https://download.opensuse.org/distribution/leap/",
+        "pattern": "href=\"\\./(1[6-9]\\.\\d)/\""
+      },
+      "dir": "https://download.opensuse.org/distribution/leap/{version}/offline/",
+      "checksumPattern": "Leap-[\\d.]+-offline-installer-x86_64-Build[\\d.]+\\.install\\.iso\\.sha512",
+      "file": "Leap-[\\d.]+-offline-installer-x86_64-Build[\\d.]+\\.install\\.iso",
+      "maxVersions": 3
+    },
+    {
+      "id": "nixos",
+      "name": "NixOS (graphical)",
+      "category": "Other Linux",
+      "versionIndex": {
+        "url": "https://nix-releases.s3.amazonaws.com/?delimiter=/&prefix=nixos/",
+        "pattern": "<Prefix>nixos/(\\d\\d\\.\\d\\d)/</Prefix>"
+      },
+      "dir": "https://channels.nixos.org/nixos-{version}/",
+      "checksum": "latest-nixos-graphical-x86_64-linux.iso.sha256",
+      "file": "nixos-graphical-[\\w.]+-x86_64-linux\\.iso",
+      "downloadName": "latest-nixos-graphical-x86_64-linux.iso",
+      "labelPattern": "nixos-graphical-(\\d+\\.\\d+)",
+      "maxVersions": 3
+    },
+    {
+      "id": "alpine",
+      "name": "Alpine Linux (standard)",
+      "category": "Other Linux",
+      "versionIndex": {
+        "url": "https://dl-cdn.alpinelinux.org/alpine/",
+        "pattern": "href=\"v(\\d+\\.\\d+)/\""
+      },
+      "dir": "https://dl-cdn.alpinelinux.org/alpine/v{version}/releases/x86_64/",
+      "checksumPattern": "alpine-standard-[\\d.]+-x86_64\\.iso\\.sha256",
+      "file": "alpine-standard-[\\d.]+-x86_64\\.iso",
+      "maxVersions": 4
+    },
+    {
+      "id": "freebsd",
+      "name": "FreeBSD (memstick)",
+      "category": "BSD",
+      "writeMode": "dd",
+      "versionIndex": {
+        "url": "https://download.freebsd.org/releases/ISO-IMAGES/",
+        "pattern": "href=\"(\\d+\\.\\d+)/\""
+      },
+      "dir": "https://download.freebsd.org/releases/ISO-IMAGES/{version}/",
+      "checksum": "CHECKSUM.SHA256-FreeBSD-{version}-RELEASE-amd64",
+      "file": "FreeBSD-[\\d.]+-RELEASE-amd64-memstick\\.img",
+      "maxVersions": 4
+    },
+    {
+      "id": "proxmox-ve",
+      "name": "Proxmox VE",
+      "category": "Tools and servers",
+      "dir": "https://enterprise.proxmox.com/iso/",
+      "checksum": "SHA256SUMS",
+      "file": "proxmox-ve_[\\d.]+-\\d+\\.iso",
+      "maxVersions": 4
+    },
+    {
+      "id": "systemrescue",
+      "name": "SystemRescue",
+      "category": "Tools and servers",
+      "type": "page",
+      "page": "https://www.system-rescue.org/Download/",
+      "link": "https://fastly-cdn\\.system-rescue\\.org/releases/[\\d.]+/systemrescue-[\\d.]+-amd64\\.iso"
+    },
+    {
+      "id": "clonezilla",
+      "name": "Clonezilla Live",
+      "category": "Tools and servers",
+      "dir": "https://free.nchc.org.tw/clonezilla-live/stable/",
+      "checksum": "CHECKSUMS.TXT",
+      "file": "clonezilla-live-[\\d.-]+-amd64\\.iso"
+    }
+  ]
+}

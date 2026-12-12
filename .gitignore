@@ -1,0 +1,9 @@
+target/
+dist/
+*.user
+.vs/
+# Built exe: shared through the zip made by package.ps1, not in the repository
+/BootForge.exe
+# Theme pictures: illustrations owned by their authors, kept out of the public repository
+/assets/themes/*
+!/assets/themes/README.md

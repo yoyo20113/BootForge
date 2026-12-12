@@ -1,0 +1,51 @@
+BootForge
+=========
+
+Crée une clé USB bootable (Windows, Linux, BSD...). Tu choisis le système et sa version
+dans la liste : BootForge télécharge l'image depuis le site officiel, vérifie qu'elle n'a
+pas été modifiée, puis l'écrit sur la clé. Tu peux aussi utiliser une image ISO que tu as
+déjà (bouton SELECT).
+
+Il faut Windows 10 ou 11 (64 bits). Rien à installer : lance simplement BootForge.exe.
+
+
+Au premier lancement
+--------------------
+
+1. Windows affiche "Windows a protégé votre ordinateur" (SmartScreen).
+   C'est normal : le programme n'est pas signé (une signature coûte plusieurs centaines
+   d'euros par an). Clique sur "Informations complémentaires", puis "Exécuter quand même".
+
+2. Windows demande l'autorisation administrateur.
+   Elle est nécessaire pour écrire directement sur la clé USB. Clique sur "Oui".
+
+3. BootForge te propose de choisir un thème. Tu pourras en changer plus tard
+   (bouton "Theme" en bas à gauche).
+
+Certains antivirus se méfient d'un programme non signé qui écrit sur des disques.
+En cas de doute, compare l'empreinte SHA-256 du fichier zip avec celle que t'a donnée
+la personne qui te l'a envoyé (PowerShell : Get-FileHash BootForge-*.zip).
+
+
+ATTENTION
+---------
+
+TOUT le contenu de la clé choisie est effacé. Vérifie bien la clé dans la liste "Device"
+avant de cliquer sur START (seules les clés USB et cartes SD sont proposées, jamais le
+disque de Windows).
+
+
+Bon à savoir
+------------
+
+- Les images sont téléchargées dans ton dossier Téléchargements. Coche
+  "Keep the downloaded ISO (reused next time)" pour les garder après l'écriture.
+- Windows 10 / 11 : Microsoft bloque parfois les téléchargements automatiques pendant
+  quelques heures (erreur 715-123130). Dans ce cas, télécharge l'ISO sur microsoft.com
+  et choisis-la avec le bouton SELECT.
+- Pour Windows, BootForge propose des options : contourner TPM / Secure Boot / compte
+  Microsoft, créer un compte local, supprimer les applications préinstallées, la pub,
+  Copilot...
+- Le bouton "Log" affiche le détail de chaque étape en cas de problème.
+
+BootForge est fourni tel quel, sans garantie.
