@@ -21,10 +21,12 @@ self-contained exe and a zip to share with `package.ps1` (see "Share it").
 
 Versions are not hard-coded: on each selection, BootForge reads the official folders,
 lists the published versions and checks that each one has its checksum file (a version
-announced but not yet published is dropped). The catalog is built into the exe; to add or
-fix an OS, start BootForge with an edited copy: `BootForge.exe --catalog my-catalog.json`
-(its `_info` field explains the format). A `catalog.json` merely placed next to the exe is
-ignored on purpose (see Security).
+announced but not yet published is dropped). The catalog comes **from this repository**: at startup BootForge downloads
+[`catalog.json`](catalog.json) from the `main` branch (HTTPS, checked before use) and uses it
+instead of the copy built into the exe. Editing `catalog.json` on GitHub therefore updates every
+BootForge at its next start, without a new release; if GitHub cannot be reached, the built-in copy
+is used. To try a catalog locally: `BootForge.exe --catalog my-catalog.json` (its `_info` field
+explains the format).
 
 You can also use a **local ISO** ("SELECT" button), format a **non bootable** drive, or
 just **download the ISO** ("…" menu).
@@ -107,7 +109,10 @@ BootForge runs as administrator and erases drives, so:
   again just before it is erased, and BootForge refuses to erase the drive holding the image or
   the download folder.
 - **Labels**: line breaks and control characters are removed (diskpart script, autorun.inf).
-- **Catalog**: only the built-in catalog is used, unless `--catalog <file>` is given explicitly.
+- **Catalog**: the one of this repository (fetched over HTTPS from `raw.githubusercontent.com`,
+  at most 1 MB, every address in HTTPS, ids unique), else the built-in one; a local file only
+  with `--catalog <file>`. Whoever can push to this repository decides what BootForge
+  downloads: keep two-factor authentication on the GitHub account.
 
 ## How the drive is written
 

@@ -114,6 +114,9 @@ struct App {
     http: Client,
     ctx: egui::Context,
     entries: Vec<Entry>,
+    /// Online catalog (GitHub): being downloaded, then waiting for a quiet moment to apply.
+    catalog_rx: Option<Receiver<Result<catalog::Catalog, String>>>,
+    catalog_pending: Option<catalog::Catalog>,
     download_dir: PathBuf,
 
     // Device
@@ -179,6 +182,8 @@ impl App {
             http: net::client(),
             ctx: cc.egui_ctx.clone(),
             entries: catalog.entries,
+            catalog_rx: None,
+            catalog_pending: None,
             download_dir,
             disks: vec![],
             disk_sel: None,
@@ -219,8 +224,56 @@ impl App {
             win_dialog: None,
         };
         app.log.push(format!("BootForge {VERSION} — {note}"));
+        if !catalog::Catalog::custom_requested() {
+            let (tx, rx) = channel();
+            let (http, ctx) = (app.http.clone(), app.ctx.clone());
+            std::thread::spawn(move || {
+                let _ = tx.send(catalog::Catalog::fetch_online(&http));
+                ctx.request_repaint();
+            });
+            app.catalog_rx = Some(rx);
+        }
         app.refresh_disks();
         app
+    }
+
+    /// Replaces the catalog with the online one. Kept: what was found for the entries that
+    /// did not change, and the OS selected (by its id).
+    fn apply_catalog(&mut self, c: catalog::Catalog) {
+        let selected = match self.boot {
+            Boot::Download(i) => Some(self.entries[i].id.clone()),
+            _ => None,
+        };
+        let old: HashMap<String, String> = self.entries.iter().map(|e| (e.id.clone(), format!("{e:?}"))).collect();
+        let changed: Vec<String> =
+            c.entries.iter().filter(|e| old.get(&e.id) != Some(&format!("{e:?}"))).map(|e| e.id.clone()).collect();
+        for id in &changed {
+            self.resolved.remove(id);
+            self.ver_idx.remove(id);
+            self.ms.remove(id);
+        }
+        self.entries = c.entries;
+        self.log.push(if changed.is_empty() {
+            format!("Online catalog (GitHub): {} entries, same as the built-in one.", self.entries.len())
+        } else {
+            format!("Online catalog (GitHub): {} entries, {} new or updated.", self.entries.len(), changed.len())
+        });
+        if let Some(id) = selected {
+            match self.entries.iter().position(|e| e.id == id) {
+                Some(j) => {
+                    self.boot = Boot::Download(j);
+                    if changed.contains(&id) {
+                        self.start_lookup();
+                    }
+                }
+                None => {
+                    self.log.push(format!("\"{id}\" is no longer in the catalog."));
+                    self.boot = Boot::Image;
+                    self.image_text.clear();
+                    self.apply_defaults();
+                }
+            }
+        }
     }
 
     fn busy(&self) -> bool {
@@ -386,6 +439,21 @@ impl App {
     }
 
     fn poll_background(&mut self) {
+        if let Some(rx) = &self.catalog_rx
+            && let Ok(res) = rx.try_recv()
+        {
+            self.catalog_rx = None;
+            match res {
+                Ok(c) => self.catalog_pending = Some(c),
+                Err(e) => self.log.push(format!("Online catalog unavailable ({e}): built-in catalog used.")),
+            }
+        }
+        // Entries are referred to by position: swap only when nothing is using them.
+        if self.catalog_pending.is_some() && !self.busy() && self.lookup_rx.is_none() {
+            let c = self.catalog_pending.take().unwrap();
+            self.apply_catalog(c);
+        }
+
         if let Some(rx) = &self.disks_rx
             && let Ok(res) = rx.try_recv()
         {

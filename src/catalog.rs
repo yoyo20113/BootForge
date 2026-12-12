@@ -8,8 +8,13 @@ use regex::Regex;
 use reqwest::blocking::Client;
 use serde::Deserialize;
 
-/// Default catalog built into the exe; a `catalog.json` next to the exe replaces it.
+/// Catalog built into the exe: used at startup, and when the online one is unavailable.
 const DEFAULT_CATALOG: &str = include_str!("../catalog.json");
+
+/// The catalog of the GitHub repository: editing it there updates every BootForge
+/// (new versions, fixed links) without a new exe. Fetched at startup over HTTPS.
+pub const ONLINE_URL: &str = "https://raw.githubusercontent.com/yoyo20113/BootForge/main/catalog.json";
+const ONLINE_MAX: u64 = 1 << 20;
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct Catalog {
@@ -134,6 +139,53 @@ impl Catalog {
     pub fn from_file(path: &Path) -> Result<Catalog, String> {
         let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         serde_json::from_str(&text).map_err(|e| e.to_string())
+    }
+
+    /// True when a catalog was given with `--catalog`: the online one is then not used.
+    pub fn custom_requested() -> bool {
+        std::env::args_os().any(|a| a == "--catalog")
+    }
+
+    /// Downloads the catalog of the GitHub repository (HTTPS, 1 MB at most) and checks it.
+    pub fn fetch_online(http: &Client) -> Result<Catalog, String> {
+        use std::io::Read;
+        let resp = http
+            .get(ONLINE_URL)
+            .timeout(std::time::Duration::from_secs(20))
+            .send()
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| e.to_string())?;
+        let mut text = String::new();
+        resp.take(ONLINE_MAX + 1).read_to_string(&mut text).map_err(|e| e.to_string())?;
+        if text.len() as u64 > ONLINE_MAX {
+            return Err("too large".into());
+        }
+        let c: Catalog = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
+        c.check()?;
+        Ok(c)
+    }
+
+    /// Basic checks of a catalog that does not come from the exe itself.
+    pub fn check(&self) -> Result<(), String> {
+        if self.entries.is_empty() {
+            return Err("no entry".into());
+        }
+        let mut ids = std::collections::HashSet::new();
+        for e in &self.entries {
+            if !ids.insert(e.id.as_str()) {
+                return Err(format!("entry \"{}\" listed twice", e.id));
+            }
+            let urls = [Some(&e.dir), Some(&e.page), e.version_index.as_ref().map(|v| &v.url)]
+                .into_iter()
+                .flatten()
+                .chain(e.variants.iter().filter_map(|v| v.dir.as_ref()));
+            for u in urls {
+                if !u.is_empty() && !u.starts_with("https://") {
+                    return Err(format!("entry \"{}\": not an HTTPS address: {u}", e.id));
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -407,6 +459,26 @@ fn tokens(s: &str) -> Vec<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn built_in_catalog_passes_its_checks() {
+        let c: Catalog = serde_json::from_str(DEFAULT_CATALOG).unwrap();
+        c.check().unwrap();
+        let mut bad = c.clone();
+        bad.entries[0].dir = "http://example.com/".into();
+        assert!(bad.check().is_err());
+        let mut twice = c.clone();
+        twice.entries.push(c.entries[0].clone());
+        assert!(twice.check().is_err());
+    }
+
+    /// Online: the catalog published on GitHub. `cargo test -- --ignored online_catalog`
+    #[test]
+    #[ignore]
+    fn online_catalog() {
+        let c = Catalog::fetch_online(&crate::net::client()).unwrap();
+        println!("{} entries online", c.entries.len());
+    }
 
     #[test]
     fn file_names_from_servers() {
