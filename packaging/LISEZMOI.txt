@@ -49,4 +49,11 @@ Bon à savoir
   Copilot...
 - Le bouton "Log" affiche le détail de chaque étape en cas de problème.
 
+Crédits
+-------
+
+- Téléchargement de Windows : la méthode et les identifiants utilisés viennent de Fido,
+  de Pete Batard, l'auteur de Rufus (https://github.com/pbatard/Fido).
+- UEFI:NTFS © Pete Batard (GPLv2), téléchargé depuis le dépôt de Rufus si besoin.
+
 BootForge est fourni tel quel, sans garantie.
