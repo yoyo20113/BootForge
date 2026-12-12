@@ -19,8 +19,8 @@ Au premier lancement
 2. Windows demande l'autorisation administrateur.
    Elle est nécessaire pour écrire directement sur la clé USB. Clique sur "Oui".
 
-3. BootForge te propose de choisir un thème. Tu pourras en changer plus tard
-   (bouton "Theme" en bas à gauche).
+3. Si ta version de BootForge a plusieurs thèmes, elle te propose d'en choisir un.
+   Tu pourras en changer plus tard (bouton "Theme" en bas à gauche).
 
 Certains antivirus se méfient d'un programme non signé qui écrit sur des disques.
 En cas de doute, compare l'empreinte SHA-256 du fichier zip avec celle que t'a donnée
